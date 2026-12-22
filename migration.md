@@ -3,7 +3,8 @@
 The cookbook remains a custom-resource API. Existing `pyenv_install`, `pyenv_python`,
 `pyenv_global`, `pyenv_local`, `pyenv_pip`, `pyenv_plugin`, `pyenv_rehash` and
 `pyenv_script` declarations keep their names and defaults. Declare `pyenv_install`
-before dependent resources, and manage one installation root per converge.
+before dependent resources. With multiple installations, set `user` on each
+dependent resource to select the corresponding installation.
 
 The major release retires unsupported operating-system versions. Use Debian 12 or
 newer, RHEL-family 8 or newer, CentOS Stream 9 or newer, Amazon Linux 2023, or

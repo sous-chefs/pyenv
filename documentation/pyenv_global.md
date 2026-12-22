@@ -8,6 +8,8 @@ If a user is passed in to this resource it sets the global version for the user,
 | user          | String |           |             |
 | prefix        | String | root_path |             |
 
+The `prefix` property selects the installation root for this version check and command.
+
 ## Examples
 
 ```ruby

@@ -6,14 +6,24 @@ class PyEnv
       require 'chef/mixin/shell_out'
 
       include Chef::Mixin::ShellOut
-      def root_path
-        node.run_state.dig('sous-chefs', 'pyenv', 'root_path', 'prefix') ||
-          raise(Chef::Exceptions::ValidationFailed, 'Declare pyenv_install before using other pyenv resources')
+      def root_path(account = nil)
+        roots = node.run_state.dig('sous-chefs', 'pyenv', 'root_path') || {}
+        users = roots.fetch('users', {})
+        account ||= new_resource.user if respond_to?(:new_resource)
+        return users[account] if users.key?(account)
+        return roots['prefix'] if roots['prefix']
+        return users.values.first if account.nil? && users.size == 1
+
+        raise Chef::Exceptions::ValidationFailed, 'Declare pyenv_install before using other pyenv resources and select a matching user'
+      end
+
+      def script_root
+        new_resource.prefix || root_path
       end
 
       def script_code
         script = []
-        script << %(export PYENV_ROOT="#{root_path}")
+        script << %(export PYENV_ROOT="#{script_root}")
         script << %(export PATH="${PYENV_ROOT}/bin:${PYENV_ROOT}/shims:$PATH")
         script << %{eval "$(pyenv init -)"}
         if new_resource.pyenv_version
@@ -24,7 +34,7 @@ class PyEnv
       end
 
       def script_environment
-        script_env = { 'PYENV_ROOT' => root_path }
+        script_env = { 'PYENV_ROOT' => script_root }
         script_env.merge!(new_resource.environment) if new_resource.environment
 
         if new_resource.path
