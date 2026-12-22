@@ -33,6 +33,10 @@ control 'pyenv should be installed to the user path' do
     its('content') { should match(/^\s+eval "\$\(\$pyenv_init\)"/) }
   end
 
+  describe bash('source /etc/profile.d/pyenv.sh && echo "$PATH"') do
+    its('stdout') { should_not include('/home/vagrant/.pyenv') }
+  end
+
   describe directory("/home/#{user}/.pyenv") do
     it { should exist }
     its('owner') { should eq(user) }

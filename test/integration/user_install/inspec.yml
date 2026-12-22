@@ -7,3 +7,7 @@ version: 1.0.0
 depends:
   - name: common
     path: test/integration/common
+inputs:
+  - name: pyenv_profile_user
+    value: vagrant
+    profile: common

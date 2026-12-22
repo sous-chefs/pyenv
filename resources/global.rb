@@ -13,11 +13,12 @@ property :user,
 
 property :prefix,
           String,
-          default: lazy { root_path }
+          default: lazy { root_path(user) }
 
 action :create do
   pyenv_script 'globals' do
     code "pyenv global #{new_resource.pyenv_version}"
+    prefix new_resource.prefix
     user new_resource.user
     action :run
     not_if { current_global_version_correct? }
@@ -32,7 +33,7 @@ action_class do
   end
 
   def current_global_version
-    version_file = ::File.join(new_resource.root_path, 'version')
+    version_file = ::File.join(new_resource.prefix, 'version')
 
     ::File.exist?(version_file) && ::IO.read(version_file).chomp
   end

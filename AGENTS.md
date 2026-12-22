@@ -17,7 +17,7 @@
 
 ## Resource and test constraints
 
-* Declare `pyenv_install` before other resources. The existing converge-local root registry and single-root-per-converge behaviour remain unchanged.
+* Declare `pyenv_install` before other resources. Keep roots in converge-local state, keyed by user with a system fallback. Never mutate the Chef process PATH.
 * `pyenv_python :uninstall` must run only when the version exists. `pyenv_pip :uninstall` must skip an already absent individual package.
 * ChefSpec steps into every resource and stubs filesystem/package command results at external boundaries.
 * The default and system-install suites require two converges with zero updates on the second.

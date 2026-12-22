@@ -49,28 +49,46 @@ property :update_pyenv,
           [true, false],
           default: false
 
+property :manage_profile, [true, false], default: true
+
 action :install do
   node.run_state['sous-chefs'] ||= {}
   node.run_state['sous-chefs']['pyenv'] ||= {}
   node.run_state['sous-chefs']['pyenv']['root_path'] ||= {}
-  node.run_state['sous-chefs']['pyenv']['root_path']['prefix'] ||= new_resource.prefix
+  roots = node.run_state['sous-chefs']['pyenv']['root_path']
+  if new_resource.prefix_type == 'user'
+    roots['users'] ||= {}
+    roots['users'][new_resource.user] = new_resource.prefix
+  else
+    roots['prefix'] = new_resource.prefix
+  end
 
   build_essential 'build packages'
   package pyenv_prerequisites do
     flush_cache [:before] if platform_family?('fedora')
   end
 
-  directory '/etc/profile.d' do
-    owner 'root'
-    mode '0755'
-  end
+  if new_resource.manage_profile
+    %w(/etc/pyenv /etc/profile.d).each do |path|
+      directory path do
+        owner 'root'
+        mode '0755'
+      end
+    end
 
-  template '/etc/profile.d/pyenv.sh' do
-    cookbook 'pyenv'
-    source   'pyenv.sh'
-    owner    'root'
-    mode     '0755'
-    variables(prefix: new_resource.prefix)
+    profile = new_resource.prefix_type == 'user' ? "user-#{new_resource.user}" : 'system'
+    file "/etc/pyenv/#{profile}" do
+      owner 'root'
+      mode '0644'
+      content "#{new_resource.prefix}\n"
+    end
+
+    template '/etc/profile.d/pyenv.sh' do
+      cookbook 'pyenv'
+      source 'pyenv.sh'
+      owner 'root'
+      mode '0755'
+    end
   end
 
   directory new_resource.prefix do
@@ -88,8 +106,6 @@ action :install do
     depth      1
     action     new_resource.update_pyenv ? :sync : :checkout
     environment(new_resource.environment)
-    notifies :run, 'ruby_block[Add pyenv to PATH]', :immediately
-    notifies :run, 'execute[Initialize pyenv]', :immediately
   end
 
   %w(plugins shims versions).each do |dir|
@@ -98,20 +114,6 @@ action :install do
       group new_resource.group
       mode '0755'
     end
-  end
-
-  # Initialize pyenv
-  ruby_block 'Add pyenv to PATH' do
-    block do
-      ENV['PATH'] = "#{new_resource.prefix}/shims:#{new_resource.prefix}/bin:#{ENV['PATH']}"
-    end
-    action :nothing
-  end
-
-  execute 'Initialize pyenv' do
-    command %(PATH="#{new_resource.prefix}/bin:$PATH" pyenv init -)
-    environment('PYENV_ROOT' => new_resource.prefix)
-    action :nothing
   end
 end
 

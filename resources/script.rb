@@ -3,6 +3,8 @@
 provides :pyenv_script
 unified_mode true
 
+property :prefix, String
+
 property :pyenv_version,
           String
 
