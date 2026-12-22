@@ -8,7 +8,8 @@ directory local_folder
 
 pyenv_install 'system'
 
-# pyenv_rehash 'for-new-python'
+# Minimal Leap images need a distro interpreter for pyenv's system selection.
+package 'python3' if platform_family?('suse')
 
 file '/opt/pyenv-versions' do
   content "#{version}\nsystem\n"
