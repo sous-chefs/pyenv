@@ -14,3 +14,6 @@ end
 | git_ref     | String | `master` | Git reference of the plugin                          |
 | environment | Hash   |          | Optional: pass environment variables to git resource |
 | user        | String |          | # Optional: if passed installs to the users pyenv.   |
+
+Use `action :remove` with a plugin name to delete its directory recursively.
+The Git URL is required only for installation. Removal skips absent directories.

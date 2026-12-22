@@ -4,8 +4,7 @@ provides :pyenv_plugin
 unified_mode true
 
 property :git_url,
-          String,
-          required: true
+          String
 
 property :git_ref,
           String,
@@ -19,8 +18,8 @@ property :user,
 
 # https://github.com/pyenv/pyenv/wiki/Plugins
 action :install do
-  # If we pass in a username, we then install the plugin to the user's home_dir
-  # See chef_pyenv_script_helpers.rb for root_path
+  raise Chef::Exceptions::ValidationFailed, 'git_url is required to install a plugin' unless new_resource.git_url
+
   git "Install #{new_resource.name} plugin" do
     checkout_branch 'deploy'
     destination ::File.join(root_path, 'plugins', new_resource.name)
@@ -29,6 +28,18 @@ action :install do
     user        new_resource.user
     action      :sync
     environment(new_resource.environment)
+  end
+end
+
+action :remove do
+  name = new_resource.name
+  if name.empty? || name.include?('/') || %w(. ..).include?(name)
+    raise Chef::Exceptions::ValidationFailed, 'Expected a single plugin directory name'
+  end
+
+  directory ::File.join(root_path, 'plugins', name) do
+    recursive true
+    action :delete
   end
 end
 
