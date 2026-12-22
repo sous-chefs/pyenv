@@ -1,5 +1,18 @@
 # pyenv Changelog
 
+## [5.1.0](https://github.com/sous-chefs/pyenv/compare/v5.0.2...v5.1.0) (2026-12-22)
+
+
+### Features
+
+* isolate pyenv user roots and make profiles optional ([#150](https://github.com/sous-chefs/pyenv/issues/150)) ([907e0cf](https://github.com/sous-chefs/pyenv/commit/907e0cfd564c3fff85683c179981980a23ba2fb0))
+* manage Python version files and plugin removal ([#149](https://github.com/sous-chefs/pyenv/issues/149)) ([5d4281e](https://github.com/sous-chefs/pyenv/commit/5d4281ecc134f30a6fa34b807784fc2514ca4984))
+
+
+### Bug Fixes
+
+* respect pip upgrade modes and skip satisfied installs ([#148](https://github.com/sous-chefs/pyenv/issues/148)) ([0a6aa60](https://github.com/sous-chefs/pyenv/commit/0a6aa6091702ec5b55ccf2622d75877076661b27))
+
 ## [5.0.2](https://github.com/sous-chefs/pyenv/compare/v5.0.1...v5.0.2) (2026-12-08)
 
 
