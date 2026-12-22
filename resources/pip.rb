@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'shellwords'
+require 'json'
 
 provides :pyenv_pip
 unified_mode true
@@ -33,49 +34,11 @@ property :editable,
           default: false
 
 action :install do
-  install_mode = if new_resource.requirement
-                   '--requirement'
-                 elsif new_resource.editable
-                   '--editable'
-                 end
-
-  install_target = if new_resource.version
-                     "#{new_resource.package_name}==#{new_resource.version}"
-                   else
-                     new_resource.package_name
-                   end
-
-  pip_args = ['install', *Shellwords.split(new_resource.options.to_s), install_mode, install_target].compact
-
-  # without virtualenv, install package with system's pip
-  command = Shellwords.join([pip_executable, *pip_args])
-
-  pyenv_script new_resource.package_name do
-    code command
-    user new_resource.user
-    umask new_resource.umask
-    only_if { require_install? }
-  end
+  install_package
 end
 
 action :upgrade do
-  upgrade_target = if new_resource.version
-                     "#{new_resource.package_name}==#{new_resource.version}"
-                   else
-                     new_resource.package_name.to_s
-                   end
-
-  pip_args = ['install', '--upgrade', *Shellwords.split(new_resource.options.to_s), upgrade_target]
-
-  # without virtualenv, upgrade package with system's pip
-  command = Shellwords.join([pip_executable, *pip_args])
-
-  pyenv_script new_resource.package_name do
-    code command
-    user new_resource.user
-    umask new_resource.umask
-    only_if { require_upgrade? }
-  end
+  install_package(upgrade: true)
 end
 
 action :uninstall do
@@ -97,23 +60,46 @@ end
 action_class do
   include PyEnv::Cookbook::ScriptHelpers
 
-  def require_install?
-    current_version = get_current_version
-    return true unless current_version
-
-    unless new_resource.version
-      Chef::Log.debug("already installed: #{new_resource.package_name} #{current_version}")
-      return false
+  def install_package(upgrade: false)
+    args = ['install']
+    args << '--upgrade' if upgrade
+    args.concat(Shellwords.split(new_resource.options.to_s))
+    if new_resource.requirement
+      args.push('--requirement', new_resource.package_name)
+    elsif new_resource.editable
+      args.push('--editable', new_resource.package_name)
+    elsif new_resource.version
+      args << "#{new_resource.package_name}==#{new_resource.version}"
+    else
+      args << new_resource.package_name
     end
 
-    is_different_version?(current_version)
+    command = Shellwords.join([pip_executable, *args])
+    pyenv_script new_resource.package_name do
+      code command
+      user new_resource.user
+      umask new_resource.umask
+      only_if { require_install?(args, upgrade) }
+    end
   end
 
-  def require_upgrade?
-    current_version = get_current_version
-    return true unless current_version
+  def require_install?(args, upgrade)
+    return true if new_resource.editable && !new_resource.requirement
+    return pending_changes?(args) if new_resource.requirement || (upgrade && !new_resource.version)
 
-    is_different_version?(current_version)
+    current = get_current_version
+    current.nil? || (new_resource.version && current != new_resource.version)
+  end
+
+  # Ask pip to resolve requirements, constraints and environment markers.
+  # Older pip versions lack --report. Keep the original install in that case.
+  def pending_changes?(args)
+    result = pip_command(*args, '--dry-run', '--quiet', '--report', '-')
+    return true unless result.exitstatus == 0
+
+    JSON.parse(result.stdout)['install'] != []
+  rescue JSON::ParserError
+    true
   end
 
   def get_current_version
@@ -127,15 +113,5 @@ action_class do
       Chef::Log.debug("not installed: #{new_resource.package_name}")
     end
     current_version
-  end
-
-  def is_different_version?(current_version)
-    if current_version != new_resource.version
-      Chef::Log.debug("different version installed: #{new_resource.package_name} current=#{current_version} candidate=#{new_resource.version}")
-      true
-    else
-      Chef::Log.debug("same version installed: #{new_resource.package_name} #{current_version}")
-      false
-    end
   end
 end
