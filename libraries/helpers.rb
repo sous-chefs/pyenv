@@ -46,7 +46,8 @@ class PyEnv
       def pip_command(*arguments)
         shell_out(pip_executable, *arguments,
                   environment: {
-                    'PATH' => "#{root_path}/shims:#{ENV['PATH']}",
+                    'PYENV_ROOT' => root_path,
+                    'PATH' => "#{root_path}/bin:#{root_path}/shims:#{ENV['PATH']}",
                   },
                   user: new_resource.user)
       end

@@ -30,3 +30,12 @@ end
 | options      | String            |                |             |
 | requirement  | [true, false]     | false          |             |
 | editable     | [true, false]     | default: false |             |
+
+Requirements files and unpinned upgrades use pip's dry-run report to skip
+work when the environment already satisfies the request. This check uses the
+same virtual environment and package options as the install. If pip cannot
+return a report, Chef runs the install so pip can report any errors.
+
+Use `requirement true` with a requirements file or `editable true` with a
+project path. Both modes support `:upgrade`. Editable upgrades always run
+because local source changes may leave the version unchanged.
