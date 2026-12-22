@@ -6,6 +6,10 @@ control 'pyenv should be installed' do
   title 'pyenv should be installed globally'
 
   desc "Can set global Python versions to #{global_python}"
+  describe file('/opt/pyenv_test/.python-version') do
+    its('content') { should eq("#{global_python}\nsystem\n") }
+  end
+
   describe bash('source /etc/profile.d/pyenv.sh && pyenv global') do
     its('exit_status') { should eq(0) }
     its('stdout')      { should match(global_python) }

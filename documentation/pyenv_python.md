@@ -23,3 +23,17 @@ pyenv_python version do
   user 'vagrant'
 end
 ```
+
+Set `version_file` to a project file to manage the listed interpreters instead of
+the resource name. Both actions accept multiple versions. Blank lines, comments,
+duplicates and the special `system` selection are ignored. With `:uninstall`, only
+list versions you intend to remove from this pyenv installation.
+
+Set `timeout` in seconds to override the default build timeout per interpreter.
+
+```ruby
+pyenv_python 'project interpreters' do
+  version_file '/srv/project/.python-version'
+  timeout 3600
+end
+```

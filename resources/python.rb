@@ -20,43 +20,50 @@ property :verbose,
           [true, false],
           default: false
 
+property :timeout, Integer
+
 action :install do
-  install_start = Time.now
-
-  Chef::Log.info("Building Python #{new_resource.version}, this could take a while...")
-
-  command = %(pyenv install #{verbose} #{new_resource.version})
-
-  pyenv_script command.to_s do
-    code        command
-    user        new_resource.user
-    environment new_resource.environment
-    live_stream new_resource.verbose
-    action      :run
-    not_if { python_installed? }
+  versions.each do |version|
+    command = %(pyenv install #{verbose} #{version})
+    pyenv_script command do
+      code command
+      user new_resource.user
+      environment new_resource.environment
+      timeout new_resource.timeout if new_resource.timeout
+      live_stream new_resource.verbose
+      not_if { python_installed?(version) }
+    end
   end
-
-  Chef::Log.info("#{new_resource} build time was #{(Time.now - install_start) / 60.0} minutes")
 end
 
 action :uninstall do
-  command = %(pyenv uninstall -f #{new_resource.version})
-
-  pyenv_script command.to_s do
-    code        command
-    user        new_resource.user
-    environment new_resource.environment
-    live_stream new_resource.verbose
-    action      :run
-    only_if { python_installed? }
+  versions.each do |version|
+    command = %(pyenv uninstall -f #{version})
+    pyenv_script command do
+      code command
+      user new_resource.user
+      environment new_resource.environment
+      live_stream new_resource.verbose
+      only_if { python_installed?(version) }
+    end
   end
 end
 
 action_class do
   include PyEnv::Cookbook::ScriptHelpers
 
-  def python_installed?
-    ::File.directory?(::File.join(root_path, 'versions', new_resource.version))
+  def versions
+    return [new_resource.version] unless new_resource.version_file
+
+    entries = ::File.read(new_resource.version_file).lines.flat_map { |line| line.split('#', 2).first.to_s.split }.uniq
+    unless entries.any? && entries.all? { |entry| entry.match?(/\A[[:alnum:]][[:alnum:].+_-]*\z/) }
+      raise Chef::Exceptions::ValidationFailed, "Invalid Python version file #{new_resource.version_file}"
+    end
+    entries - ['system']
+  end
+
+  def python_installed?(version)
+    ::File.directory?(::File.join(root_path, 'versions', version))
   end
 
   def verbose
