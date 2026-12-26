@@ -17,3 +17,11 @@ end
 
 Use `action :remove` with a plugin name to delete its directory recursively.
 The Git URL is required only for installation. Removal skips absent directories.
+
+Set `prefix` to select an explicit pyenv root for installation or removal.
+Plugin names must identify a single directory. The resource prepares the
+checkout directory with the requested `user` before invoking Git. Set `group`
+to apply a shared group to both the directory and checkout.
+
+Set `update_plugin false` to check out a missing plugin and retain an existing
+checkout. By default the resource syncs the requested revision on every run.
